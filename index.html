@@ -134,7 +134,7 @@
   .gameapp.land .gover { left: 24%; right: 24%; top: 5%; padding: 8px 10px; font-size: 11px; } .gameapp.land .gover h3 { font-size: 13px; } .gameapp.land .gover small { display: none; }
   .gameapp.land .gx { top: 4%; left: 1.5%; }
   .visits { position: fixed; right: 12px; bottom: 10px; font: 10px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255, 255, 255, 0.75); text-shadow: 0 1px 5px #000; pointer-events: none; z-index: 3; }
-  .gameapp canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; touch-action: manipulation; cursor: pointer; }
+  .gameapp canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; touch-action: none; cursor: pointer; }
   .gx { position: absolute; top: 5.5%; left: 3%; z-index: 3; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.2); color: #fff; font-size: 15px; line-height: 1; cursor: pointer; padding: 0; }
   .gx.gp { left: calc(3% + 32px); font-size: 10px; font-weight: 700; letter-spacing: 1px; display: none; } .gameapp.run .gx.gp { display: block; }
   .gameapp.land .gx.gp { left: calc(1.5% + 32px); }
@@ -379,11 +379,12 @@ $("widget").onclick = (e) => { e.preventDefault(); e.stopPropagation(); $("np").
 // if a full-size cover is saved next to this page as cover.jpg (or cover.png), the page background uses it
 for (const f of ["cover.jpg", "cover.png"]) { const c = new Image(); c.onload = () => { document.querySelector(".bg").style.backgroundImage = `url("${f}")`; if (liquid) liquid.setImg(f); }; c.src = f; }
 
-// the clock
+// the clock: the phone shows her time, New York, wherever the visitor is
+const PHONE_ZONE = "America/New_York";
 function tick() {
-  const d = new Date(), t = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(/\s?[AP]M/i, "");
+  const d = new Date(), t = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: PHONE_ZONE }).replace(/\s?[AP]M/i, "");
   $("lkTime").textContent = t; $("stTime").textContent = t;
-  $("lkDate").textContent = d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
+  $("lkDate").textContent = d.toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long", timeZone: PHONE_ZONE });
 }
 tick(); setInterval(tick, 5000);
 
@@ -627,17 +628,30 @@ function openShop() { shopSel = Math.max(0, SKINS.findIndex((k) => k.id === SAVE
 function closeShop() { $("gShop").classList.remove("on"); }
 $("shopBack").onclick = closeShop;
 $("gClose").onclick = () => closeGame();
-// ---- taps and swipes (swipe anywhere on the game: she turns that way at the next corner) ----
-let swipe = null;
-gcv.addEventListener("pointerdown", (e) => { e.preventDefault(); gPress(); swipe = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
+// ---- the thumb stick: put a thumb down ANYWHERE on the game and a stick appears right there.
+// Drag it the way she should go and keep holding; she turns at the next corner. A quick swipe works the same way.
+const STICK_R = 24;        // how far the knob can move from its middle, in game pixels
+let stick = null;
+const toGame = (e) => { const r = gcv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * G.W, (e.clientY - r.top) / r.height * G.H]; };
+gcv.addEventListener("pointerdown", (e) => { e.preventDefault(); gPress(); const [x, y] = toGame(e); stick = { id: e.pointerId, ox: x, oy: y, x, y }; });
 addEventListener("pointermove", (e) => {
-  if (!swipe || swipe.id !== e.pointerId || !G.open) return;
-  const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < 14) return;
+  if (!stick || stick.id !== e.pointerId || !G.open) return;
+  const [x, y] = toGame(e); stick.x = x; stick.y = y;
+  let dx = x - stick.ox, dy = y - stick.oy; const d = Math.hypot(dx, dy);
+  if (d > STICK_R) { stick.ox += dx * (d - STICK_R) / d; stick.oy += dy * (d - STICK_R) / d; dx = x - stick.ox; dy = y - stick.oy; }   // pulled past the edge: the stick follows the thumb
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
   if (Math.abs(dx) > Math.abs(dy)) steer(dx > 0 ? 1 : -1, 0); else steer(0, dy > 0 ? 1 : -1);
-  swipe = { x: e.clientX, y: e.clientY, id: e.pointerId };
 });
-addEventListener("pointerup", () => { swipe = null; }); addEventListener("pointercancel", () => { swipe = null; });
+addEventListener("pointerup", () => { stick = null; }); addEventListener("pointercancel", () => { stick = null; });
+// the stick is drawn in the same chunky pixels as the game: a ring of lilac dots and a pink knob with a little heart
+function drawStick(c) {
+  if (!stick || G.mode !== "run" || G.paused) return;
+  const ox = Math.round(stick.ox), oy = Math.round(stick.oy), kx = Math.round(stick.x), ky = Math.round(stick.y);
+  c.fillStyle = "rgba(20,10,28,0.35)"; c.beginPath(); c.arc(ox, oy, STICK_R + 4, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "rgba(246,220,255,0.75)"; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; c.fillRect(Math.round(ox + Math.cos(a) * (STICK_R + 2)) - 1, Math.round(oy + Math.sin(a) * (STICK_R + 2)) - 1, 2, 2); }
+  for (let y = -9; y <= 9; y += 2) for (let x = -9; x <= 9; x += 2) { const d = x * x + y * y; if (d > 90) continue; c.fillStyle = d > 56 ? "#8a1f5a" : "#ff4f9a"; c.fillRect(kx + x - 1, ky + y - 1, 2, 2); }
+  drawHeart(c, kx - 4, ky - 3, "#ffffff");
+}
 
 // move one of them along the maze; arrive() runs every time it lands on a new square and picks the next direction
 function walk(e, speed, dt, arrive) {
@@ -725,7 +739,8 @@ function gDraw() {
   if (G.mode === "run") { for (let i = 0; i < G.lives; i++) drawHeart(c, left + i * 10, top + 2); c.textAlign = "left"; shadow("LV " + G.level, left + LIVES * 10 + 6, top + 1, "#ffd95a"); if (G.power > 0) { c.fillStyle = "#b56ae0"; c.fillRect(left, top + 14, Math.round(G.power * 6), 2); } }
   // upright phones have room under the maze: a big her stands there
   const below = G.oy + G.rows * T + 8;
-  if (!G.land && H - below > 70 && G.mode !== "ready") { const s = 4, x = Math.round(W / 2 - 6 * s), y = below + 6; drawHer(c, x, y, s, G.hcol, G.mode === "run" && (h.dx || h.dy) ? Math.floor(h.step * 9) % 2 : 0, 1); if (G.power > 0) drawSword(c, x + 10 * s, y - 2, s, 1); c.font = PF8; c.textAlign = "center"; shadow("SWIPE ANYWHERE TO MOVE", W / 2, y + 12 * s + 8, "rgba(255,255,255,0.55)"); }
+  if (!G.land && H - below > 70 && G.mode !== "ready") { const s = 4, x = Math.round(W / 2 - 6 * s), y = below + 6; drawHer(c, x, y, s, G.hcol, G.mode === "run" && (h.dx || h.dy) ? Math.floor(h.step * 9) % 2 : 0, 1); if (G.power > 0) drawSword(c, x + 10 * s, y - 2, s, 1); c.font = PF8; c.textAlign = "center"; shadow("HOLD + DRAG ANYWHERE = MOVE", W / 2, y + 12 * s + 8, "rgba(255,255,255,0.55)"); }
+  drawStick(c);
   if (G.paused) { c.fillStyle = "rgba(20,12,51,0.45)"; c.fillRect(0, 0, W, H); }
   c.textAlign = "center"; const fh = G.rows * T, mid = Math.round(G.oy + Math.max(8, (fh - 150) / 2));
   if (G.mode === "ready") {
@@ -736,7 +751,7 @@ function gDraw() {
     c.font = PF8; shadow("PICK UP EVERY DOT", W / 2, mid + 76, "#fff"); shadow("RUN FROM THE SPIDERS", W / 2, mid + 90, "#f6dcff");
     shadow("GRAB A FIRE SWORD TO BURN THEM", W / 2, mid + 104, "#f6dcff");
     if (Math.floor(G.clock * 2) % 2) shadow(coarse ? "TAP TO START" : "SPACE = START", W / 2, mid + 124, "#ffd95a");
-    c.font = PF8; shadow(coarse ? "SWIPE = MOVE" : "ARROWS OR W A S D = MOVE", W / 2, mid + 142, "rgba(255,255,255,0.6)");
+    c.font = PF8; shadow(coarse ? "HOLD + DRAG ANYWHERE = MOVE" : "ARROWS OR W A S D = MOVE", W / 2, mid + 142, "rgba(255,255,255,0.6)");
   } else if (G.mode === "run" && G.banner > 0) { c.globalAlpha = Math.min(1, G.banner * 2); c.font = PF16; shadow("LEVEL " + G.level, W / 2, G.oy + G.den.y0 * T - 20, "#ffd95a"); c.globalAlpha = 1; }
 }
 function gLoop(now) { const dt = Math.max(0, Math.min(0.05, (now - G.last) / 1000)); G.last = now; if (!G.paused) gUpdate(dt); gDraw(); G.raf = requestAnimationFrame(gLoop); }
