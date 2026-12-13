@@ -292,12 +292,12 @@ const APPS = [
 //        Songs with a video get the little screen right of the phone; songs without one don't.
 // ============================================================
 const SONGS = [
-  // (no direct links to each song yet: the buttons open a search for it. Paste the real links over them when you have them.)
-  { title: "Brisk!", file: "brisk", album: "official music video", video: "GVvvuo9ZxsI", spotify: "https://open.spotify.com/search/quietchiild%20brisk", soundcloud: "https://soundcloud.com/search?q=quietchiild%20brisk" },
-  { title: "love", spotify: "https://open.spotify.com/search/quietchiild%20love", soundcloud: "https://soundcloud.com/search?q=quietchiild%20love" },
-  { title: "prolongs", spotify: "https://open.spotify.com/search/quietchiild%20prolongs", soundcloud: "https://soundcloud.com/search?q=quietchiild%20prolongs" },
-  { title: "field day", spotify: "https://open.spotify.com/search/quietchiild%20field%20day", soundcloud: "https://soundcloud.com/search?q=quietchiild%20field%20day" },
-  { title: "me", spotify: "https://open.spotify.com/search/quietchiild%20me", soundcloud: "https://soundcloud.com/search?q=quietchiild%20me" },
+  // spotify: leave it out when the song is not on Spotify, and the Spotify button hides for that song.
+  { title: "Brisk!", file: "brisk", album: "official music video", video: "GVvvuo9ZxsI", spotify: "https://open.spotify.com/track/5W2q8YPV0t6mQTPVC9ZE67", soundcloud: "https://soundcloud.com/quietchiild/brisk" },
+  { title: "love", soundcloud: "https://soundcloud.com/quietchiild/love?in=quietchiild/sets/love-is-me" },
+  { title: "prolongs", soundcloud: "https://soundcloud.com/quietchiild/prolongs?in=quietchiild/sets/love-is-me" },
+  { title: "field day", soundcloud: "https://soundcloud.com/quietchiild/field-day?in=quietchiild/sets/love-is-me" },
+  { title: "me", soundcloud: "https://soundcloud.com/quietchiild/me-1?in=quietchiild/sets/love-is-me" },
 ];
 
 // Cuts the empty edge off an icon picture (white or see-through space around the logo) so it fills its slot.
@@ -388,7 +388,8 @@ function showSong() {
   $("npScroll").textContent = line.repeat(4);
   $("npTitle").textContent = "open \u201C" + s.title + "\u201D on";
   $("wTitle").textContent = $("npTitle").textContent;
-  setLink($("npSp"), s.spotify); setLink($("npSc"), s.soundcloud); setLink($("wSp"), s.spotify); setLink($("wSc"), s.soundcloud);
+  setLink($("npSc"), s.soundcloud); setLink($("wSc"), s.soundcloud);
+  for (const id of ["npSp", "wSp"]) { $(id).style.display = s.spotify ? "" : "none"; if (s.spotify) setLink($(id), s.spotify); }
   for (const id of ["npYt", "wYt"]) { $(id).classList.toggle("on", !!s.video); if (s.video) setLink($(id), "https://www.youtube.com/watch?v=" + s.video); }
 }
 function setIcon() {
