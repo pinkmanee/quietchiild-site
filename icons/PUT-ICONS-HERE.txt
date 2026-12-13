@@ -2,7 +2,6 @@ Save the app pictures into this folder with exactly these names:
 
   instagram.png
   tiktok.png
-  x.png
   spotify.png
   youtube.png
   soundcloud.png

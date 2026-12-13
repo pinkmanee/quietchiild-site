@@ -1,5 +1,6 @@
 Copy the song files into this folder. The names must be exactly:
 
+  quietchiild - brisk.m4a        (no "!" in the file name)
   quietchiild - love.m4a
   quietchiild - prolongs.m4a
   quietchiild - field day.m4a
