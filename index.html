@@ -643,14 +643,23 @@ addEventListener("pointermove", (e) => {
   if (Math.abs(dx) > Math.abs(dy)) steer(dx > 0 ? 1 : -1, 0); else steer(0, dy > 0 ? 1 : -1);
 });
 addEventListener("pointerup", () => { stick = null; }); addEventListener("pointercancel", () => { stick = null; });
-// the stick is drawn in the same chunky pixels as the game: a ring of lilac dots and a pink knob with a little heart
+// The stick is drawn in the same chunky pixels as the game: a ring of lilac dots and a pink knob with a heart.
+// On an upright phone it always sits in the middle under the maze (the knob follows the thumb, wherever the thumb is).
+// When the game is sideways there is no room under the maze, so there it shows up where the thumb lands.
 function drawStick(c) {
-  if (!stick || G.mode !== "run" || G.paused) return;
-  const ox = Math.round(stick.ox), oy = Math.round(stick.oy), kx = Math.round(stick.x), ky = Math.round(stick.y);
-  c.fillStyle = "rgba(20,10,28,0.35)"; c.beginPath(); c.arc(ox, oy, STICK_R + 4, 0, Math.PI * 2); c.fill();
-  c.fillStyle = "rgba(246,220,255,0.75)"; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; c.fillRect(Math.round(ox + Math.cos(a) * (STICK_R + 2)) - 1, Math.round(oy + Math.sin(a) * (STICK_R + 2)) - 1, 2, 2); }
-  for (let y = -9; y <= 9; y += 2) for (let x = -9; x <= 9; x += 2) { const d = x * x + y * y; if (d > 90) continue; c.fillStyle = d > 56 ? "#8a1f5a" : "#ff4f9a"; c.fillRect(kx + x - 1, ky + y - 1, 2, 2); }
-  drawHeart(c, kx - 4, ky - 3, "#ffffff");
+  if (G.mode !== "run" || G.paused) return;
+  const below = G.oy + G.rows * T, fixed = !G.land && G.H - below > 90;
+  if (!fixed && !stick) return;
+  const R = fixed ? 32 : STICK_R, k = fixed ? 2 : 1;
+  let ox = fixed ? Math.round(G.W / 2) : Math.round(stick.ox), oy = fixed ? Math.round(below + (G.H - below) / 2) : Math.round(stick.oy), dx = 0, dy = 0;
+  if (stick) { dx = stick.x - stick.ox; dy = stick.y - stick.oy; const d = Math.hypot(dx, dy), max = R - 6; if (d > max) { dx *= max / d; dy *= max / d; } }
+  const kx = Math.round(ox + dx), ky = Math.round(oy + dy);
+  c.fillStyle = "rgba(20,10,28,0.45)"; c.beginPath(); c.arc(ox, oy, R + 5, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "rgba(246,220,255,0.8)"; for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2; c.fillRect(Math.round(ox + Math.cos(a) * (R + 2)) - 1, Math.round(oy + Math.sin(a) * (R + 2)) - 1, 2, 2); }
+  const r = 9 * k;
+  for (let y = -r; y <= r; y += 2) for (let x = -r; x <= r; x += 2) { const d = x * x + y * y; if (d > r * r + 9) continue; c.fillStyle = d > r * r * 0.62 ? "#8a1f5a" : "#ff4f9a"; c.fillRect(kx + x - 1, ky + y - 1, 2, 2); }
+  const HT = [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."]; c.fillStyle = "#ffffff";
+  for (let y = 0; y < 6; y++) for (let x = 0; x < 7; x++) if (HT[y][x] === "X") c.fillRect(kx - Math.floor(3.5 * k) + x * k, ky - 3 * k + y * k, k, k);
 }
 
 // move one of them along the maze; arrive() runs every time it lands on a new square and picks the next direction
@@ -737,9 +746,6 @@ function gDraw() {
   const top = G.land ? 12 : 36, left = G.land ? 76 : 94, shadow = (s, x, y, col) => { c.fillStyle = "rgba(20,12,51,0.7)"; c.fillText(s, x + 1, y + 1); c.fillStyle = col; c.fillText(s, x, y); };
   c.font = PF8; c.textBaseline = "top"; c.textAlign = "right"; shadow(G.mode === "run" ? String(G.score) : "HI " + Math.max(G.best, G.score), W - 8, top + 1, "#fff");
   if (G.mode === "run") { for (let i = 0; i < G.lives; i++) drawHeart(c, left + i * 10, top + 2); c.textAlign = "left"; shadow("LV " + G.level, left + LIVES * 10 + 6, top + 1, "#ffd95a"); if (G.power > 0) { c.fillStyle = "#b56ae0"; c.fillRect(left, top + 14, Math.round(G.power * 6), 2); } }
-  // upright phones have room under the maze: a big her stands there
-  const below = G.oy + G.rows * T + 8;
-  if (!G.land && H - below > 70 && G.mode !== "ready") { const s = 4, x = Math.round(W / 2 - 6 * s), y = below + 6; drawHer(c, x, y, s, G.hcol, G.mode === "run" && (h.dx || h.dy) ? Math.floor(h.step * 9) % 2 : 0, 1); if (G.power > 0) drawSword(c, x + 10 * s, y - 2, s, 1); c.font = PF8; c.textAlign = "center"; shadow("HOLD + DRAG ANYWHERE = MOVE", W / 2, y + 12 * s + 8, "rgba(255,255,255,0.55)"); }
   drawStick(c);
   if (G.paused) { c.fillStyle = "rgba(20,12,51,0.45)"; c.fillRect(0, 0, W, H); }
   c.textAlign = "center"; const fh = G.rows * T, mid = Math.round(G.oy + Math.max(8, (fh - 150) / 2));
@@ -751,7 +757,7 @@ function gDraw() {
     c.font = PF8; shadow("PICK UP EVERY DOT", W / 2, mid + 76, "#fff"); shadow("RUN FROM THE SPIDERS", W / 2, mid + 90, "#f6dcff");
     shadow("GRAB A FIRE SWORD TO BURN THEM", W / 2, mid + 104, "#f6dcff");
     if (Math.floor(G.clock * 2) % 2) shadow(coarse ? "TAP TO START" : "SPACE = START", W / 2, mid + 124, "#ffd95a");
-    c.font = PF8; shadow(coarse ? "HOLD + DRAG ANYWHERE = MOVE" : "ARROWS OR W A S D = MOVE", W / 2, mid + 142, "rgba(255,255,255,0.6)");
+    c.font = PF8; shadow(coarse ? "DRAG THE PINK STICK = MOVE" : "ARROWS OR W A S D = MOVE", W / 2, mid + 142, "rgba(255,255,255,0.6)");
   } else if (G.mode === "run" && G.banner > 0) { c.globalAlpha = Math.min(1, G.banner * 2); c.font = PF16; shadow("LEVEL " + G.level, W / 2, G.oy + G.den.y0 * T - 20, "#ffd95a"); c.globalAlpha = 1; }
 }
 function gLoop(now) { const dt = Math.max(0, Math.min(0.05, (now - G.last) / 1000)); G.last = now; if (!G.paused) gUpdate(dt); gDraw(); G.raf = requestAnimationFrame(gLoop); }
