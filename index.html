@@ -168,6 +168,10 @@
   .gover .again { background: rgba(255, 255, 255, 0.2); }
   .gover small { display: block; margin-top: 6px; opacity: 0.6; font-size: 9px; }
 
+  /* the small "made by pinkmane" line, bottom left */
+  .madeby { position: fixed; left: 12px; bottom: 9px; z-index: 30; display: flex; align-items: center; gap: 6px; opacity: 0.6; transition: opacity 0.2s; }
+  .madeby:hover { opacity: 1; } .madeby svg { display: block; height: 8px; width: auto; shape-rendering: crispEdges; filter: drop-shadow(0 1px 2px #000); }
+  .madeby a { display: block; padding: 6px 4px 6px 0; margin: -6px 0; cursor: pointer; }
   .hint { position: fixed; left: 0; right: 0; bottom: 12px; text-align: center; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255, 255, 255, 0.8); text-shadow: 0 1px 6px #000; pointer-events: none; }
   @media (max-width: 520px) { .phone { height: min(78vh, 660px); height: min(78dvh, 660px); } .hint { display: none; } }
   @media (prefers-reduced-motion: reduce) { .bg, .floater, .disc, .spark, .unlock, .eq i, .nptext span, .npbar.blink { animation: none; } .lock, .home, .wall, .phone, .np { transition: none; } }
@@ -258,6 +262,7 @@
   <div class="tv"><span class="playbtn"><svg viewBox="0 0 12 12"><path d="M2 0v12l10-6z"/></svg></span><div id="clipIn"></div><a class="cover golink" id="clipLink" aria-label="Watch the video on YouTube"></a></div>
   <p id="clipTitle"></p>
 </div>
+<div class="madeby" id="madeby" aria-label="made by pinkmane"></div>
 <div class="visits" id="visits"></div>
 <div class="hint" id="hint">click the phone · or press enter</div>
 
@@ -724,6 +729,13 @@ if (liquid) { const m = getComputedStyle(document.documentElement).getPropertyVa
 // ---- the little visits counter, bottom left ----
 // DEMO: this only counts the visits on this one device. The real site counts everybody.
 { let n = 1; try { n = (Number(localStorage.getItem("qc-visits")) || 0) + 1; localStorage.setItem("qc-visits", String(n)); } catch (e) {} $("visits").textContent = "visits " + String(n).padStart(6, "0"); }
+
+// ---- "made by pinkmane", bottom left, in little pixel letters. The word pinkmane opens pinkmane.site ----
+{
+  const PIX = { M: ["X...X", "XX.XX", "X.X.X", "X...X", "X...X"], A: [".XXX.", "X...X", "XXXXX", "X...X", "X...X"], D: ["XXXX.", "X...X", "X...X", "X...X", "XXXX."], E: ["XXXX", "X...", "XXX.", "X...", "XXXX"], B: ["XXXX.", "X...X", "XXXX.", "X...X", "XXXX."], Y: ["X...X", ".X.X.", "..X..", "..X..", "..X.."], P: ["XXXX.", "X...X", "XXXX.", "X....", "X...."], I: ["XXX", ".X.", ".X.", ".X.", "XXX"], N: ["X...X", "XX..X", "X.X.X", "X..XX", "X...X"], K: ["X..X", "X.X.", "XX..", "X.X.", "X..X"], " ": ["..", "..", "..", "..", ".."] };
+  const word = (txt, col) => { let x = 0, r = ""; for (const ch of txt) { const g = PIX[ch]; for (let y = 0; y < 5; y++) for (let q = 0; q < g[y].length; q++) if (g[y][q] === "X") r += `<rect x="${x + q}" y="${y}" width="1" height="1"/>`; x += g[0].length + 1; } return `<svg viewBox="0 0 ${x - 1} 5" fill="${col}" aria-hidden="true">${r}</svg>`; };
+  $("madeby").innerHTML = word("MADE BY", "#ffffff") + `<a href="https://pinkmane.site" target="_blank" rel="noopener" aria-label="pinkmane.site">${word("PINKMANE", "#ff5fd2")}</a>`;
+}
 
 // little stars over the page
 for (let i = 0; i < 26; i++) {
