@@ -1,0 +1,11 @@
+Copy the song files into this folder. The names must be exactly:
+
+  quietchiild - love.m4a
+  quietchiild - prolongs.m4a
+  quietchiild - field day.m4a
+  quietchiild - me.m4a
+
+(.mp3 works too, same names.)
+
+Without the files the page still works: the player bar just stays silent.
+Only use files she gave you herself.

@@ -1,0 +1,15 @@
+Save the app pictures into this folder with exactly these names:
+
+  instagram.png
+  tiktok.png
+  linktree.png
+  spotify.png
+  youtube.png
+  soundcloud.png
+  applemusic.png
+  game.png       (optional)
+  merch.png      (optional)
+  tour.png       (optional)
+
+Square pictures work best. Any picture that is missing
+shows a simple drawn icon instead.
